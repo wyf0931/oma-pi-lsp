@@ -4,8 +4,9 @@
 
 pi-lsp is a standalone extension for the pi coding agent that provides a
 `code_symbols` tool backed by Language Server Protocol (LSP) processes. It
-enables semantic code navigation (symbol search, definitions, references) across
-multiple programming languages by spawning and managing LSP subprocesses.
+enables semantic code navigation (symbol search, definitions, references, hover,
+completions) across multiple programming languages by spawning and managing LSP
+subprocesses.
 
 ## Tech stack
 
@@ -37,7 +38,7 @@ All commands use `bun`, not `npm` or `node`.
 | Command          | Purpose                             |
 | ---------------- | ----------------------------------- |
 | `bun install`    | Install dependencies                |
-| `bun test`       | Run tests                           |
+| `bun test`       | Run tests (17 total)                |
 | `bun run check`  | Type-check with `tsc --noEmit`      |
 | `bun run format` | Auto-format all files with Prettier |
 
@@ -61,6 +62,8 @@ If formatting fails, fix it with `bun run format`.
 - Tests live in `test/` and use the `*.test.ts` suffix.
 - The test suite uses a `fake-lsp-server.ts` that simulates real LSP servers
   over stdio with canned JSON-RPC responses.
+- The fake server supports: initialize, workspace/symbol, documentSymbol,
+  definition, references, hover, and completion requests.
 - Tests create temporary workspace directories, run the tool against the fake
   server, and clean up in `afterEach`.
 - When adding new functionality, add or extend tests in `test/`.
