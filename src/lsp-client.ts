@@ -3,9 +3,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { detectLanguageFromPath } from "./config.js";
 import type {
+  CompletionItem,
+  CompletionList,
   DocumentSymbol,
   LspLocation,
   LspLocationLink,
+  LspPosition,
   LspRange,
   LspServerConfig,
   ResolvedSymbolLocation,
@@ -24,6 +27,9 @@ interface InitializeResult {
     referencesProvider?: boolean;
     workspaceSymbolProvider?: boolean | Record<string, unknown>;
     documentSymbolProvider?: boolean | Record<string, unknown>;
+    hoverProvider?: boolean;
+    completionProvider?: boolean | Record<string, unknown>;
+    implementationProvider?: boolean | Record<string, unknown>;
   };
 }
 
@@ -183,6 +189,17 @@ export class LspClient {
     return this.state.match.server;
   }
 
+  get supportsHover(): boolean {
+    return this.state.capabilities?.hoverProvider === true;
+  }
+
+  get supportsCompletion(): boolean {
+    return (
+      this.state.capabilities?.completionProvider != null &&
+      this.state.capabilities.completionProvider !== false
+    );
+  }
+
   get rootPath(): string {
     return this.state.match.rootPath;
   }
@@ -299,6 +316,8 @@ export class LspClient {
           definition: { dynamicRegistration: false },
           references: { dynamicRegistration: false },
           documentSymbol: { dynamicRegistration: false },
+          hover: { dynamicRegistration: false },
+          completion: { dynamicRegistration: false },
         },
       },
       trace: this.state.match.server.trace ?? "off",
@@ -442,5 +461,38 @@ export class LspClient {
 
   readRangeSource(location: ResolvedSymbolLocation): string {
     return rangeToSource(location.path, location.range);
+  }
+
+  async hover(
+    path: string,
+    position: LspPosition,
+  ): Promise<{
+    contents: string | Array<{ language: string; value: string }>;
+    range?: LspRange;
+  } | null> {
+    this.ensureProcessAlive();
+    await this.openDocument(path);
+    return await this.request<{
+      contents: string | Array<{ language: string; value: string }>;
+      range?: LspRange;
+    } | null>("textDocument/hover", {
+      textDocument: { uri: toUri(path) },
+      position,
+    });
+  }
+
+  async completion(
+    path: string,
+    position: LspPosition,
+  ): Promise<CompletionItem[] | CompletionList | null> {
+    this.ensureProcessAlive();
+    await this.openDocument(path);
+    return await this.request<CompletionItem[] | CompletionList | null>(
+      "textDocument/completion",
+      {
+        textDocument: { uri: toUri(path) },
+        position,
+      },
+    );
   }
 }

@@ -10,29 +10,48 @@ Current implementation:
 - Supports multiple configured servers in the same workspace
 - Routes requests by `serverId`, `language`, and `filePath`
 - Cleans up all spawned processes on pi shutdown and extension reload
-- Exposes `search`, `definitions`, and `references` through the `code_symbols` tool
+- Exposes `search`, `definitions`, `references`, `hover`, and `completion` through the `code_symbols` tool
 - Returns optional source snippets using the LSP-reported range
+- Detects LSP server capabilities and reports unsupported features with clear warnings
 
 Not implemented yet:
 
 - Tree-sitter-based expansion from a symbol range to the enclosing syntax node
 - Automatic installation or discovery of language servers
 - Rich disambiguation UI when multiple document symbols match the same pattern
+- Health check / keepalive for LSP server processes
 
 ## Install
 
 ```bash
-cd /path/to/pi-lsp
+git clone git@github.com:ohmyscott/oma-pi-lsp.git
+cd oma-pi-lsp
 bun install
 ```
 
 Load it in pi:
 
 ```bash
-pi --extension /path/to/pi-lsp/src/index.ts
+pi --extension /path/to/oma-pi-lsp/src/index.ts
 ```
 
 Or point pi at the package directory if you use it as a project extension source.
+
+## Keeping up to date with upstream
+
+This repository tracks the original [jtepe/pi-lsp](https://github.com/jtepe/pi-lsp) as the `upstream` remote:
+
+```bash
+# Fetch latest upstream changes
+git fetch upstream
+
+# Merge upstream main into your local main
+git checkout main
+git merge upstream/main
+
+# Resolve any conflicts, then push
+git push origin main
+```
 
 ## Configuration
 
@@ -101,9 +120,10 @@ The extension registers one tool:
 
 Parameters:
 
-- `action`: `"search" | "definitions" | "references"`
-- `name`: symbol name or wildcard pattern
-- `filePath`: optional for `search`, required for `definitions` and `references`
+- `action`: `"search" | "definitions" | "references" | "hover" | "completion"`
+- `name`: symbol name or wildcard pattern (required for `search`, `definitions`, `references`)
+- `filePath`: optional for `search`, required for `definitions`, `references`, `hover`, `completion`
+- `position`: `{ line, character }` — required for `hover` and `completion`
 - `language`: optional language override
 - `serverId`: optional explicit server override
 - `includeSource`: include source snippets in results
@@ -115,6 +135,8 @@ Examples:
 Use code_symbols to search for "run*"
 Use code_symbols to find definitions of "runTask" in src/app.ts
 Use code_symbols to find references of "make_widget" in pkg/tool.py
+Use code_symbols with action="hover" to get type info for "runTask" in src/app.ts at position 0:16
+Use code_symbols with action="completion" to get completions at position 0:10 in src/app.ts
 ```
 
 ## Development

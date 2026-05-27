@@ -134,6 +134,8 @@ function respond(message: JsonRpcMessage): void {
           documentSymbolProvider: true,
           definitionProvider: true,
           referencesProvider: true,
+          hoverProvider: true,
+          completionProvider: true,
         },
       },
     });
@@ -198,6 +200,88 @@ function respond(message: JsonRpcMessage): void {
       jsonrpc: "2.0",
       id: message.id,
       result: fixture.references(workspaceRoot),
+    });
+    return;
+  }
+
+  if (message.method === "textDocument/hover") {
+    log(`hover:${mode}`);
+    const hoverFixtures: Record<string, { contents: string }> = {
+      typescript: {
+        contents:
+          "```typescript\nfunction runTask(): number\n```\n\nRuns the task and returns a numeric result.",
+      },
+      python: {
+        contents:
+          "```python\ndef make_widget() -> int\n```\n\nCreates and returns a widget.",
+      },
+    };
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: hoverFixtures[mode] ?? { contents: "" },
+    });
+    return;
+  }
+
+  if (message.method === "textDocument/completion") {
+    log(`completion:${mode}`);
+    const completionFixtures: Record<
+      string,
+      {
+        isIncomplete: boolean;
+        items: Array<{
+          label: string;
+          kind?: number;
+          detail?: string;
+          documentation?: string;
+        }>;
+      }
+    > = {
+      typescript: {
+        isIncomplete: false,
+        items: [
+          {
+            label: "runTask",
+            kind: 12,
+            detail: "function runTask(): number",
+            documentation: "Executes the task and returns a numeric result.",
+          },
+          {
+            label: "runTaskAsync",
+            kind: 12,
+            detail: "function runTaskAsync(): Promise<number>",
+            documentation: "Executes the task asynchronously.",
+          },
+          {
+            label: "result",
+            kind: 4,
+            detail: "const result: number",
+          },
+        ],
+      },
+      python: {
+        isIncomplete: false,
+        items: [
+          {
+            label: "make_widget",
+            kind: 12,
+            detail: "def make_widget() -> int",
+            documentation: "Creates a new widget instance.",
+          },
+          {
+            label: "make_widgets",
+            kind: 12,
+            detail: "def make_widgets(count: int) -> list",
+            documentation: "Creates multiple widget instances.",
+          },
+        ],
+      },
+    };
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: completionFixtures[mode] ?? { isIncomplete: false, items: [] },
     });
     return;
   }

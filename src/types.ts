@@ -1,4 +1,9 @@
-export type SymbolAction = "search" | "definitions" | "references";
+export type SymbolAction =
+  | "search"
+  | "definitions"
+  | "references"
+  | "hover"
+  | "completion";
 
 export type ServerTransport = "stdio";
 
@@ -76,4 +81,22 @@ export interface ResolvedSymbolLocation {
   range: LspRange;
   containerName?: string;
   source?: string;
+}
+
+export interface CompletionItem {
+  label: string;
+  kind?: number;
+  detail?: string;
+  documentation?: string | { kind: string; value: string };
+  insertText?: string;
+}
+
+export interface CompletionList {
+  isIncomplete: boolean;
+  items: CompletionItem[];
+}
+
+export interface HoverResult {
+  contents: string | Array<{ language: string; value: string }>;
+  range?: LspRange;
 }

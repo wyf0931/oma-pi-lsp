@@ -217,4 +217,174 @@ describe("code_symbols", () => {
     expect(log).toContain("initialize:python");
     expect(log).toContain("references:python");
   });
+
+  test("hover returns type information and documentation", async () => {
+    const { cwd, logFile } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    const result = await tool.execute(
+      "tool-call-hover",
+      {
+        action: "hover",
+        filePath: "src/app.ts",
+        position: { line: 0, character: 16 },
+      },
+      undefined,
+      undefined,
+      createContext(cwd),
+    );
+
+    if (result.content[0]?.type !== "text") {
+      throw new Error("Expected text result");
+    }
+    expect(result.content[0].text).toContain("runTask");
+    expect(result.details).toEqual({
+      serverId: "ts",
+      rootPath: cwd,
+      count: 1,
+    });
+    await manager.stopAll();
+
+    const log = readFileSync(logFile, "utf8");
+    expect(log).toContain("hover:typescript");
+  });
+
+  test("hover with python server", async () => {
+    const { cwd, logFile } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    const result = await tool.execute(
+      "tool-call-hover-py",
+      {
+        action: "hover",
+        filePath: "pkg/tool.py",
+        position: { line: 0, character: 4 },
+      },
+      undefined,
+      undefined,
+      createContext(cwd),
+    );
+
+    if (result.content[0]?.type !== "text") {
+      throw new Error("Expected text result");
+    }
+    expect(result.content[0].text).toContain("make_widget");
+    expect(result.details).toEqual({
+      serverId: "py",
+      rootPath: cwd,
+      count: 1,
+    });
+    await manager.stopAll();
+
+    const log = readFileSync(logFile, "utf8");
+    expect(log).toContain("hover:python");
+  });
+
+  test("hover without position throws error", async () => {
+    const { cwd } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    await expect(
+      tool.execute(
+        "tool-call-hover-no-pos",
+        {
+          action: "hover",
+          filePath: "src/app.ts",
+        },
+        undefined,
+        undefined,
+        createContext(cwd),
+      ),
+    ).rejects.toThrow("hover requires position");
+    await manager.stopAll();
+  });
+
+  test("completion returns list of completion items", async () => {
+    const { cwd, logFile } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    const result = await tool.execute(
+      "tool-call-completion",
+      {
+        action: "completion",
+        filePath: "src/app.ts",
+        position: { line: 0, character: 10 },
+      },
+      undefined,
+      undefined,
+      createContext(cwd),
+    );
+
+    if (result.content[0]?.type !== "text") {
+      throw new Error("Expected text result");
+    }
+    expect(result.content[0].text).toContain("runTask");
+    expect(result.content[0].text).toContain("runTaskAsync");
+    expect(result.details).toEqual({
+      serverId: "ts",
+      rootPath: cwd,
+      count: 3,
+    });
+    await manager.stopAll();
+
+    const log = readFileSync(logFile, "utf8");
+    expect(log).toContain("completion:typescript");
+  });
+
+  test("completion with python server", async () => {
+    const { cwd, logFile } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    const result = await tool.execute(
+      "tool-call-completion-py",
+      {
+        action: "completion",
+        filePath: "pkg/tool.py",
+        position: { line: 0, character: 5 },
+      },
+      undefined,
+      undefined,
+      createContext(cwd),
+    );
+
+    if (result.content[0]?.type !== "text") {
+      throw new Error("Expected text result");
+    }
+    expect(result.content[0].text).toContain("make_widget");
+    expect(result.content[0].text).toContain("make_widgets");
+    expect(result.details).toEqual({
+      serverId: "py",
+      rootPath: cwd,
+      count: 2,
+    });
+    await manager.stopAll();
+
+    const log = readFileSync(logFile, "utf8");
+    expect(log).toContain("completion:python");
+  });
+
+  test("completion without position throws error", async () => {
+    const { cwd } = createWorkspace();
+    const manager = new LspServerManager();
+    const tool = createCodeSymbolsTool(manager, new SourceExtractor());
+
+    await expect(
+      tool.execute(
+        "tool-call-completion-no-pos",
+        {
+          action: "completion",
+          filePath: "src/app.ts",
+        },
+        undefined,
+        undefined,
+        createContext(cwd),
+      ),
+    ).rejects.toThrow("completion requires position");
+    await manager.stopAll();
+  });
 });
