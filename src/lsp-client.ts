@@ -190,7 +190,8 @@ export class LspClient {
   }
 
   get supportsHover(): boolean {
-    return this.state.capabilities?.hoverProvider === true;
+    const hp = this.state.capabilities?.hoverProvider;
+    return hp != null && hp !== false;
   }
 
   get supportsCompletion(): boolean {
@@ -305,7 +306,8 @@ export class LspClient {
   private async initialize(): Promise<void> {
     const result = await this.request<InitializeResult>("initialize", {
       processId: process.pid,
-      rootUri: toUri(this.state.match.rootPath),
+      rootUri: null,
+      workspaceFolders: [{ uri: toUri(this.state.match.rootPath), name: this.state.match.server.id }],
       capabilities: {
         workspace: {
           symbol: {

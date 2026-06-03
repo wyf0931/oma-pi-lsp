@@ -339,13 +339,17 @@ export function createCodeSymbolsTool(
         let text = "";
         if (typeof result.contents === "string") {
           text = result.contents;
-        } else {
+        } else if (Array.isArray(result.contents)) {
           text = result.contents
             .map((c) => {
               if (typeof c === "string") return c;
               return `\`\`\`${c.language}\n${c.value}\n\`\`\``;
             })
             .join("\n");
+        } else if (typeof result.contents === "object" && result.contents !== null) {
+          // Single MarkupContent object: { kind, value }
+          const mc = result.contents as { kind?: string; value: string };
+          text = `\`\`\`${mc.kind ?? ""}\n${mc.value}\n\`\`\``;
         }
 
         if (result.range) {
